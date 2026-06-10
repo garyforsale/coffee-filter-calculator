@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kalkulacka na kavovy filtr</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f1e8;
+        --ink: #2f241c;
+        --muted: #75675d;
+        --paper: #fffaf3;
+        --line: #ded2c3;
+        --accent: #276749;
+        --accent-dark: #1f513a;
+        --accent-soft: #dcebdd;
+        --warn: #8a4f19;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(circle at top left, #fff7dc 0, transparent 32rem),
+          linear-gradient(135deg, #f7efe4 0%, #efe8dc 100%);
+        color: var(--ink);
+      }
+
+      main {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 40px 0;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      .panel,
+      .result {
+        background: color-mix(in srgb, var(--paper) 94%, white);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 20px 55px rgb(65 45 28 / 12%);
+      }
+
+      .panel {
+        padding: 28px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(2rem, 5vw, 4rem);
+        line-height: 0.95;
+        letter-spacing: 0;
+      }
+
+      .intro {
+        max-width: 54ch;
+        margin: 0 0 28px;
+        color: var(--muted);
+        font-size: 1.04rem;
+        line-height: 1.55;
+      }
+
+      .mode {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 22px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #eee2d4;
+      }
+
+      .mode button,
+      .preset button {
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+        font: inherit;
+        transition:
+          transform 150ms ease,
+          background 150ms ease,
+          color 150ms ease;
+      }
+
+      .mode button {
+        padding: 12px;
+        background: transparent;
+        color: var(--muted);
+        font-weight: 750;
+      }
+
+      .mode button[aria-pressed="true"] {
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 6px 18px rgb(70 50 30 / 10%);
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+        margin: 18px 0;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 750;
+      }
+
+      .control {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        min-height: 58px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fffdf8;
+        overflow: hidden;
+      }
+
+      input,
+      select {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 1.2rem;
+        outline: none;
+      }
+
+      input {
+        padding: 15px 16px;
+        font-weight: 800;
+      }
+
+      input[type="range"] {
+        accent-color: var(--accent);
+        padding: 0;
+      }
+
+      select {
+        height: 100%;
+        padding: 0 14px;
+        border-left: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .ratio-line {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 14px;
+        align-items: center;
+      }
+
+      .ratio-value {
+        min-width: 68px;
+        color: var(--accent-dark);
+        font-size: 1.2rem;
+        font-weight: 900;
+        text-align: right;
+      }
+
+      .preset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .preset button {
+        padding: 9px 12px;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        font-weight: 800;
+      }
+
+      .preset button:hover,
+      .mode button:hover {
+        transform: translateY(-1px);
+      }
+
+      .result {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 18px;
+        padding: 28px;
+        background:
+          linear-gradient(160deg, rgb(39 103 73 / 94%), rgb(31 81 58 / 94%)),
+          var(--accent);
+        color: #fffdf8;
+      }
+
+      .result h2 {
+        margin: 0;
+        font-size: 1rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .big-number {
+        align-self: center;
+        margin: 8px 0;
+      }
+
+      .big-number span {
+        display: block;
+        font-size: clamp(3.4rem, 9vw, 6.6rem);
+        font-weight: 950;
+        line-height: 0.9;
+      }
+
+      .big-number small {
+        display: block;
+        margin-top: 12px;
+        color: rgb(255 253 248 / 76%);
+        font-size: 1.05rem;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stat {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid rgb(255 255 255 / 20%);
+        border-radius: 8px;
+        background: rgb(255 255 255 / 10%);
+      }
+
+      .stat b {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 1.45rem;
+      }
+
+      .stat span,
+      .recipe {
+        color: rgb(255 253 248 / 76%);
+      }
+
+      .recipe {
+        margin: 0;
+        line-height: 1.55;
+      }
+
+      .hint {
+        margin: 16px 0 0;
+        color: var(--warn);
+        font-size: 0.92rem;
+        line-height: 1.45;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: min(100% - 20px, 540px);
+          padding: 20px 0;
+        }
+
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .panel,
+        .result {
+          padding: 20px;
+        }
+
+        .stats {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="app" aria-label="Kalkulacka na kavovy filtr">
+        <div class="panel">
+          <h1>Filtr bez pocitani</h1>
+          <p class="intro">
+            Nastav pomer kavy a vody, zadej jednu hodnotu a kalkulacka dopocita
+            zbytek. Pro filtr je prijemny zacatek 1:16 nebo 1:17.
+          </p>
+
+          <div class="mode" aria-label="Co chces zadat">
+            <button type="button" id="coffeeMode" aria-pressed="true">
+              Zadam kavu
+            </button>
+            <button type="button" id="waterMode" aria-pressed="false">
+              Zadam vodu
+            </button>
+          </div>
+
+          <div class="field">
+            <label id="amountLabel" for="amount">Mnozstvi kavy</label>
+            <div class="control">
+              <input id="amount" type="number" min="1" step="0.1" value="18" />
+              <select id="unit" aria-label="Jednotka">
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ratio">Pomer 1 : voda</label>
+            <div class="ratio-line">
+              <input id="ratio" type="range" min="12" max="20" step="0.5" value="16" />
+              <output class="ratio-value" id="ratioValue" for="ratio">1:16</output>
+            </div>
+            <div class="preset" aria-label="Rychle pomery">
+              <button type="button" data-ratio="14">1:14 silnejsi</button>
+              <button type="button" data-ratio="15">1:15 plne</button>
+              <button type="button" data-ratio="16">1:16 balanc</button>
+              <button type="button" data-ratio="17">1:17 cistejsi</button>
+            </div>
+          </div>
+
+          <p class="hint">
+            U vody plati 1 ml priblizne 1 g, takze cisla muzes brat stejne pro
+            vazeni i odmerku.
+          </p>
+        </div>
+
+        <aside class="result" aria-live="polite">
+          <h2>Vysledek</h2>
+          <div class="big-number">
+            <span id="primaryResult">288 g</span>
+            <small id="primaryLabel">vody pro 18 g kavy</small>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <b id="coffeeResult">18 g</b>
+              <span>kavy</span>
+            </div>
+            <div class="stat">
+              <b id="waterResult">288 g</b>
+              <span>vody</span>
+            </div>
+          </div>
+          <p class="recipe" id="recipe">
+            Tip: zacni s 50 g vody na bloom, po 30-45 s dolevej zbytek postupne.
+          </p>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const state = {
+        mode: "coffee",
+        amount: 18,
+        ratio: 16,
+      };
+
+      const amount = document.querySelector("#amount");
+      const unit = document.querySelector("#unit");
+      const amountLabel = document.querySelector("#amountLabel");
+      const ratio = document.querySelector("#ratio");
+      const ratioValue = document.querySelector("#ratioValue");
+      const coffeeMode = document.querySelector("#coffeeMode");
+      const waterMode = document.querySelector("#waterMode");
+      const primaryResult = document.querySelector("#primaryResult");
+      const primaryLabel = document.querySelector("#primaryLabel");
+      const coffeeResult = document.querySelector("#coffeeResult");
+      const waterResult = document.querySelector("#waterResult");
+      const recipe = document.querySelector("#recipe");
+
+      function round(value) {
+        return Number.isInteger(value) ? value : Number(value.toFixed(1));
+      }
+
+      function format(value) {
+        return `${round(value)} g`;
+      }
+
+      function calculate() {
+        const safeAmount = Math.max(Number(amount.value) || 0, 0);
+        state.amount = safeAmount;
+        state.ratio = Number(ratio.value);
+
+        const coffee =
+          state.mode === "coffee" ? safeAmount : safeAmount / state.ratio;
+        const water =
+          state.mode === "coffee" ? safeAmount * state.ratio : safeAmount;
+        const bloom = Math.min(water, coffee * 2.5);
+
+        ratioValue.textContent = `1:${round(state.ratio)}`;
+        coffeeResult.textContent = format(coffee);
+        waterResult.textContent = format(water);
+
+        if (state.mode === "coffee") {
+          primaryResult.textContent = format(water);
+          primaryLabel.textContent = `vody pro ${format(coffee)} kavy`;
+        } else {
+          primaryResult.textContent = format(coffee);
+          primaryLabel.textContent = `kavy na ${format(water)} vody`;
+        }
+
+        recipe.textContent = `Tip: zacni s ${format(
+          bloom,
+        )} vody na bloom, po 30-45 s dolevej zbytek postupne.`;
+      }
+
+      function setMode(nextMode) {
+        state.mode = nextMode;
+        const enteringCoffee = nextMode === "coffee";
+        coffeeMode.setAttribute("aria-pressed", String(enteringCoffee));
+        waterMode.setAttribute("aria-pressed", String(!enteringCoffee));
+        amountLabel.textContent = enteringCoffee ? "Mnozstvi kavy" : "Mnozstvi vody";
+        unit.value = enteringCoffee ? "g" : "ml";
+        amount.value = enteringCoffee ? 18 : 300;
+        calculate();
+      }
+
+      coffeeMode.addEventListener("click", () => setMode("coffee"));
+      waterMode.addEventListener("click", () => setMode("water"));
+      amount.addEventListener("input", calculate);
+      ratio.addEventListener("input", calculate);
+
+      document.querySelectorAll("[data-ratio]").forEach((button) => {
+        button.addEventListener("click", () => {
+          ratio.value = button.dataset.ratio;
+          calculate();
+        });
+      });
+
+      calculate();
+    </script>
+  </body>
+</html>
